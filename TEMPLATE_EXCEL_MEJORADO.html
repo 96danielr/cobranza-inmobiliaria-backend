@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Template Excel Mejorado - Sistema Cobranza Inmobiliaria</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; line-height: 1.5; }
+        h1 { color: #2c3e50; border-bottom: 3px solid #3498db; padding-bottom: 10px; }
+        h2 { color: #34495e; margin-top: 30px; background: #ecf0f1; padding: 10px; }
+        h3 { color: #7f8c8d; }
+        .critical { background: #e74c3c; color: white; padding: 10px; border-radius: 5px; margin: 10px 0; }
+        .warning { background: #f39c12; color: white; padding: 8px; border-radius: 5px; margin: 8px 0; }
+        .success { background: #27ae60; color: white; padding: 8px; border-radius: 5px; margin: 8px 0; }
+        .info { background: #3498db; color: white; padding: 8px; border-radius: 5px; margin: 8px 0; }
+        table { width: 100%; border-collapse: collapse; margin: 15px 0; }
+        th, td { border: 1px solid #bdc3c7; padding: 10px; text-align: left; font-size: 12px; }
+        th { background: #34495e; color: white; font-weight: bold; }
+        .obligatorio { background: #e74c3c; color: white; }
+        .opcional { background: #27ae60; color: white; }
+        .calculado { background: #f39c12; color: white; }
+        .ejemplo { background: #f8f9fa; padding: 5px; font-family: monospace; }
+        .formato { background: #d5f4e6; padding: 5px; border-left: 4px solid #27ae60; }
+        .error-comun { background: #ffeaa7; padding: 8px; border-left: 4px solid #fdcb6e; margin: 5px 0; }
+    </style>
+</head>
+<body>
+
+<h1>🚀 TEMPLATE EXCEL MEJORADO - SISTEMA COBRANZA INMOBILIARIA</h1>
+
+<div class="critical">
+<strong>⚠️ ATENCIÓN GERENCIA:</strong> Este template elimina los errores actuales y optimiza la importación. 
+Implementar EXACTAMENTE como se especifica para garantizar carga exitosa sin pérdidas de datos.
+</div>
+
+<h2>📋 1. ESTRUCTURA DEL NUEVO TEMPLATE</h2>
+
+<div class="info">
+<strong>Nombre de la hoja:</strong> MATRIZ_COBRANZA_V2<br>
+<strong>Formato:</strong> .xlsx (Excel 2016+)<br>
+<strong>Codificación:</strong> UTF-8<br>
+<strong>Filas máximas:</strong> 10,000 registros por archivo
+</div>
+
+<h3>Columnas del Template (A-Z)</h3>
+<table>
+    <tr>
+        <th>Col</th>
+        <th>Campo</th>
+        <th>Tipo</th>
+        <th>Obligatorio</th>
+        <th>Formato</th>
+        <th>Ejemplo</th>
+        <th>Validación</th>
+    </tr>
+    <tr>
+        <td>A</td>
+        <td>ESTADO_CONTRATO</td>
+        <td class="obligatorio">TEXTO</td>
+        <td>SÍ</td>
+        <td>FIRMADO|PENDIENTE|ANULADO</td>
+        <td class="ejemplo">FIRMADO</td>
+        <td>Solo registros FIRMADO se importan</td>
+    </tr>
+    <tr>
+        <td>B</td>
+        <td>PROYECTO</td>
+        <td class="obligatorio">TEXTO</td>
+        <td>SÍ</td>
+        <td>Máximo 50 caracteres</td>
+        <td class="ejemplo">Urbanización Alicante</td>
+        <td>No puede estar vacío</td>
+    </tr>
+    <tr>
+        <td>C</td>
+        <td>MANZANA</td>
+        <td class="obligatorio">NUMERO</td>
+        <td>SÍ</td>
+        <td>Entero positivo</td>
+        <td class="ejemplo">1</td>
+        <td>1-99, número de manzana</td>
+    </tr>
+    <tr>
+        <td>D</td>
+        <td>LOTE_LETRA</td>
+        <td class="obligatorio">TEXTO</td>
+        <td>SÍ</td>
+        <td>1-2 letras</td>
+        <td class="ejemplo">A</td>
+        <td>A-Z, único por manzana</td>
+    </tr>
+    <tr>
+        <td>E</td>
+        <td>AREA_M2</td>
+        <td class="obligatorio">NUMERO</td>
+        <td>SÍ</td>
+        <td>Decimal con 2 decimales</td>
+        <td class="ejemplo">120.50</td>
+        <td>Mayor a 50 m²</td>
+    </tr>
+    <tr>
+        <td>F</td>
+        <td>VALOR_TOTAL</td>
+        <td class="obligatorio">NUMERO</td>
+        <td>SÍ</td>
+        <td>Sin separadores de miles</td>
+        <td class="ejemplo">85000000</td>
+        <td>Mínimo 10,000,000</td>
+    </tr>
+    <tr>
+        <td>G</td>
+        <td>VALOR_M2</td>
+        <td class="calculado">NUMERO</td>
+        <td>NO</td>
+        <td>Se calcula automático</td>
+        <td class="ejemplo">705785</td>
+        <td>VALOR_TOTAL / AREA_M2</td>
+    </tr>
+    <tr>
+        <td>H</td>
+        <td>CEDULA_CLIENTE</td>
+        <td class="obligatorio">TEXTO</td>
+        <td>SÍ</td>
+        <td>7-12 dígitos, sin puntos</td>
+        <td class="ejemplo">12345678</td>
+        <td>Único en todo el archivo</td>
+    </tr>
+    <tr>
+        <td>I</td>
+        <td>NOMBRE_COMPLETO</td>
+        <td class="obligatorio">TEXTO</td>
+        <td>SÍ</td>
+        <td>Nombres y apellidos</td>
+        <td class="ejemplo">Juan Carlos Pérez López</td>
+        <td>Mínimo 3 palabras</td>
+    </tr>
+    <tr>
+        <td>J</td>
+        <td>TELEFONO</td>
+        <td class="obligatorio">TEXTO</td>
+        <td>SÍ</td>
+        <td>10 dígitos sin espacios</td>
+        <td class="ejemplo">3138863959</td>
+        <td>Inicio 3xx para celulares</td>
+    </tr>
+    <tr>
+        <td>K</td>
+        <td>EMAIL</td>
+        <td class="opcional">TEXTO</td>
+        <td>NO</td>
+        <td>usuario@dominio.com</td>
+        <td class="ejemplo">juan.perez@email.com</td>
+        <td>Formato email válido</td>
+    </tr>
+    <tr>
+        <td>L</td>
+        <td>FECHA_CONTRATO</td>
+        <td class="obligatorio">FECHA</td>
+        <td>SÍ</td>
+        <td>DD/MM/AAAA</td>
+        <td class="ejemplo">15/03/2024</td>
+        <td>Entre 2020-2030</td>
+    </tr>
+    <tr>
+        <td>M</td>
+        <td>FECHA_INICIO_CUOTAS</td>
+        <td class="obligatorio">FECHA</td>
+        <td>SÍ</td>
+        <td>DD/MM/AAAA</td>
+        <td class="ejemplo">15/04/2024</td>
+        <td>Posterior a fecha contrato</td>
+    </tr>
+    <tr>
+        <td>N</td>
+        <td>DIA_PAGO_MENSUAL</td>
+        <td class="obligatorio">NUMERO</td>
+        <td>SÍ</td>
+        <td>1-31</td>
+        <td class="ejemplo">5</td>
+        <td>Día válido del mes</td>
+    </tr>
+    <tr>
+        <td>O</td>
+        <td>TOTAL_CUOTAS</td>
+        <td class="obligatorio">NUMERO</td>
+        <td>SÍ</td>
+        <td>12-60</td>
+        <td class="ejemplo">24</td>
+        <td>Plazo en meses</td>
+    </tr>
+    <tr>
+        <td>P</td>
+        <td>VALOR_CUOTA_MENSUAL</td>
+        <td class="calculado">NUMERO</td>
+        <td>NO</td>
+        <td>Se calcula automático</td>
+        <td class="ejemplo">3541667</td>
+        <td>VALOR_TOTAL / TOTAL_CUOTAS</td>
+    </tr>
+    <tr>
+        <td>Q</td>
+        <td>CUOTA_INICIAL_1</td>
+        <td class="opcional">NUMERO</td>
+        <td>NO</td>
+        <td>Sin separadores</td>
+        <td class="ejemplo">10000000</td>
+        <td>Máximo 50% valor total</td>
+    </tr>
+    <tr>
+        <td>R</td>
+        <td>FECHA_PAGO_CI1</td>
+        <td class="opcional">FECHA</td>
+        <td>NO</td>
+        <td>DD/MM/AAAA</td>
+        <td class="ejemplo">15/03/2024</td>
+        <td>Si hay CI1, fecha obligatoria</td>
+    </tr>
+    <tr>
+        <td>S</td>
+        <td>BANCO_CI1</td>
+        <td class="opcional">TEXTO</td>
+        <td>NO</td>
+        <td>Nombre del banco</td>
+        <td class="ejemplo">Bancolombia</td>
+        <td>Si hay CI1, banco obligatorio</td>
+    </tr>
+    <tr>
+        <td>T</td>
+        <td>CUOTA_INICIAL_2</td>
+        <td class="opcional">NUMERO</td>
+        <td>NO</td>
+        <td>Sin separadores</td>
+        <td class="ejemplo">5000000</td>
+        <td>Opcional, segunda cuota inicial</td>
+    </tr>
+    <tr>
+        <td>U</td>
+        <td>FECHA_PAGO_CI2</td>
+        <td class="opcional">FECHA</td>
+        <td>NO</td>
+        <td>DD/MM/AAAA</td>
+        <td class="ejemplo">15/04/2024</td>
+        <td>Si hay CI2, fecha obligatoria</td>
+    </tr>
+    <tr>
+        <td>V</td>
+        <td>BANCO_CI2</td>
+        <td class="opcional">TEXTO</td>
+        <td>NO</td>
+        <td>Nombre del banco</td>
+        <td class="ejemplo">Davivienda</td>
+        <td>Si hay CI2, banco obligatorio</td>
+    </tr>
+    <tr>
+        <td>W</td>
+        <td>COMPORTAMIENTO_CLIENTE</td>
+        <td class="opcional">TEXTO</td>
+        <td>NO</td>
+        <td>DISPUESTO|INDECISO|EVASIVO</td>
+        <td class="ejemplo">DISPUESTO</td>
+        <td>Por defecto: DISPUESTO</td>
+    </tr>
+    <tr>
+        <td>X</td>
+        <td>OBSERVACIONES</td>
+        <td class="opcional">TEXTO</td>
+        <td>NO</td>
+        <td>Texto libre, máximo 500 caracteres</td>
+        <td class="ejemplo">Cliente referido por María López</td>
+        <td>Información adicional</td>
+    </tr>
+</table>
+
+<h2>🔧 2. VALIDACIONES AUTOMÁTICAS IMPLEMENTADAS</h2>
+
+<h3>Validaciones Críticas</h3>
+<div class="error-comun">
+<strong>CÉDULAS DUPLICADAS:</strong> Sistema rechaza archivo completo si encuentra cédulas repetidas
+</div>
+
+<div class="error-comun">
+<strong>LOTES DUPLICADOS:</strong> No puede haber dos registros con misma MANZANA + LOTE_LETRA
+</div>
+
+<div class="error-comun">
+<strong>FECHAS INVÁLIDAS:</strong> Solo acepta fechas entre 2020-2030 en formato DD/MM/AAAA
+</div>
+
+<div class="error-comun">
+<strong>VALORES NEGATIVOS:</strong> VALOR_TOTAL, AREA_M2, CUOTAS_INICIALES deben ser positivos
+</div>
+
+<h3>Validaciones Automáticas por Campo</h3>
+<table>
+    <tr>
+        <th>Campo</th>
+        <th>Validación</th>
+        <th>Acción en Error</th>
+    </tr>
+    <tr>
+        <td>CEDULA_CLIENTE</td>
+        <td>Solo dígitos, 7-12 caracteres, único</td>
+        <td>Rechazar fila</td>
+    </tr>
+    <tr>
+        <td>TELEFONO</td>
+        <td>10 dígitos, inicio 3xx</td>
+        <td>Advertencia, usar teléfono genérico</td>
+    </tr>
+    <tr>
+        <td>VALOR_TOTAL</td>
+        <td>Mínimo $10,000,000, máximo $1,000,000,000</td>
+        <td>Rechazar fila</td>
+    </tr>
+    <tr>
+        <td>AREA_M2</td>
+        <td>Mínimo 50m², máximo 5,000m²</td>
+        <td>Rechazar fila</td>
+    </tr>
+    <tr>
+        <td>TOTAL_CUOTAS</td>
+        <td>Entre 12-60 cuotas</td>
+        <td>Rechazar fila</td>
+    </tr>
+    <tr>
+        <td>DIA_PAGO_MENSUAL</td>
+        <td>1-31, pero ajustar a último día del mes si necesario</td>
+        <td>Ajuste automático</td>
+    </tr>
+</table>
+
+<h2>📊 3. PROCESO DE IMPORTACIÓN MEJORADO</h2>
+
+<h3>Fases del Proceso</h3>
+<div class="info">
+<strong>FASE 1:</strong> Validación Estructural<br>
+• Verificar nombre de hoja: MATRIZ_COBRANZA_V2<br>
+• Validar que existan todas las columnas obligatorias<br>
+• Comprobar formato de archivo (.xlsx)
+</div>
+
+<div class="warning">
+<strong>FASE 2:</strong> Validación de Datos<br>
+• Ejecutar todas las validaciones por fila<br>
+• Generar reporte de errores y advertencias<br>
+• Si hay errores críticos, detener importación
+</div>
+
+<div class="success">
+<strong>FASE 3:</strong> Importación Transaccional<br>
+• Procesar en lotes de 100 registros<br>
+• Rollback automático si falla cualquier lote<br>
+• Registro completo de auditoría
+</div>
+
+<h3>Manejo de Errores Mejorado</h3>
+<table>
+    <tr>
+        <th>Tipo Error</th>
+        <th>Acción</th>
+        <th>Notificación</th>
+    </tr>
+    <tr>
+        <td>Error Crítico</td>
+        <td>Detener importación completa</td>
+        <td>Reporte detallado de fila y error</td>
+    </tr>
+    <tr>
+        <td>Error de Fila</td>
+        <td>Omitir fila, continuar proceso</td>
+        <td>Log de fila omitida con motivo</td>
+    </tr>
+    <tr>
+        <td>Advertencia</td>
+        <td>Procesar con valor por defecto</td>
+        <td>Notificar ajuste realizado</td>
+    </tr>
+    <tr>
+        <td>Duplicado</td>
+        <td>Actualizar registro existente</td>
+        <td>Confirmar actualización</td>
+    </tr>
+</table>
+
+<h2>⚡ 4. MEJORAS IMPLEMENTADAS</h2>
+
+<h3>Eliminación de Problemas Actuales</h3>
+<div class="success">
+<strong>✅ COLUMNAS FIJAS:</strong> Ya no depende de índices específicos, usa nombres de columna
+</div>
+
+<div class="success">
+<strong>✅ VALIDACIÓN PREVIA:</strong> Valida todo antes de insertar en base de datos
+</div>
+
+<div class="success">
+<strong>✅ ROLLBACK AUTOMÁTICO:</strong> Si falla un lote, revierte cambios automáticamente
+</div>
+
+<div class="success">
+<strong>✅ CÁLCULOS AUTOMÁTICOS:</strong> VALOR_M2 y VALOR_CUOTA se calculan automáticamente
+</div>
+
+<div class="success">
+<strong>✅ DETECCIÓN DE DUPLICADOS:</strong> Identifica y maneja cédulas/lotes duplicados
+</div>
+
+<div class="success">
+<strong>✅ FORMATO UNIFICADO:</strong> Todas las fechas en DD/MM/AAAA, números sin formato
+</div>
+
+<h3>Nuevas Características</h3>
+<table>
+    <tr>
+        <th>Característica</th>
+        <th>Beneficio</th>
+    </tr>
+    <tr>
+        <td>Validación en tiempo real</td>
+        <td>Detecta errores antes de procesar</td>
+    </tr>
+    <tr>
+        <td>Importación por lotes</td>
+        <td>Procesa archivos grandes sin timeout</td>
+    </tr>
+    <tr>
+        <td>Reporte detallado</td>
+        <td>Información exacta de errores y procesamiento</td>
+    </tr>
+    <tr>
+        <td>Backup automático</td>
+        <td>Respalda datos antes de importar</td>
+    </tr>
+    <tr>
+        <td>Auditoría completa</td>
+        <td>Rastrea todos los cambios realizados</td>
+    </tr>
+</table>
+
+<h2>📝 5. INSTRUCCIONES PARA EL EQUIPO</h2>
+
+<h3>Preparación del Excel</h3>
+<div class="formato">
+<strong>1.</strong> Crear nuevo archivo Excel (.xlsx)<br>
+<strong>2.</strong> Nombrar la hoja: <code>MATRIZ_COBRANZA_V2</code><br>
+<strong>3.</strong> Copiar exactamente los nombres de columna de la tabla anterior<br>
+<strong>4.</strong> Llenar datos respetando formatos especificados<br>
+<strong>5.</strong> NO usar formato de número en las celdas (dejar como General)<br>
+<strong>6.</strong> Fechas siempre en formato DD/MM/AAAA
+</div>
+
+<h3>Errores Comunes a Evitar</h3>
+<div class="error-comun">
+<strong>❌ NO usar puntos en cédulas:</strong> 1.234.567.890 → 1234567890
+</div>
+
+<div class="error-comun">
+<strong>❌ NO usar separadores de miles:</strong> $85.000.000 → 85000000
+</div>
+
+<div class="error-comun">
+<strong>❌ NO dejar celdas con espacios:</strong> "  " se considera dato inválido
+</div>
+
+<div class="error-comun">
+<strong>❌ NO cambiar nombres de columnas:</strong> Deben ser EXACTAMENTE como se especifica
+</div>
+
+<div class="error-comun">
+<strong>❌ NO usar formato Excel en fechas:</strong> Usar texto DD/MM/AAAA
+</div>
+
+<h3>Lista de Verificación Pre-Envío</h3>
+<table>
+    <tr>
+        <th>✓</th>
+        <th>Verificación</th>
+    </tr>
+    <tr>
+        <td>☐</td>
+        <td>Archivo es .xlsx (no .xls)</td>
+    </tr>
+    <tr>
+        <td>☐</td>
+        <td>Hoja se llama exactamente "MATRIZ_COBRANZA_V2"</td>
+    </tr>
+    <tr>
+        <td>☐</td>
+        <td>Todas las columnas obligatorias tienen datos</td>
+    </tr>
+    <tr>
+        <td>☐</td>
+        <td>No hay cédulas duplicadas en el archivo</td>
+    </tr>
+    <tr>
+        <td>☐</td>
+        <td>No hay combinaciones MANZANA+LOTE_LETRA duplicadas</td>
+    </tr>
+    <tr>
+        <td>☐</td>
+        <td>Todas las fechas están en formato DD/MM/AAAA</td>
+    </tr>
+    <tr>
+        <td>☐</td>
+        <td>Todos los números están sin formato</td>
+    </tr>
+    <tr>
+        <td>☐</td>
+        <td>Solo registros FIRMADO en ESTADO_CONTRATO</td>
+    </tr>
+</table>
+
+<h2>🔄 6. CAMBIOS TÉCNICOS REQUERIDOS EN EL SISTEMA</h2>
+
+<h3>Modificaciones al ImportService</h3>
+<div class="info">
+<strong>Archivo a modificar:</strong> /src/modules/import/service.ts<br>
+<strong>Cambios principales:</strong><br>
+• Cambiar lectura por nombres de columna en lugar de índices<br>
+• Implementar validaciones previas completas<br>
+• Agregar procesamiento por lotes con transacciones<br>
+• Mejorar reporte de errores y auditoría
+</div>
+
+<h3>Nuevos Métodos Requeridos</h3>
+<table>
+    <tr>
+        <th>Método</th>
+        <th>Propósito</th>
+    </tr>
+    <tr>
+        <td>validateFileStructure()</td>
+        <td>Verificar que el archivo tenga la estructura correcta</td>
+    </tr>
+    <tr>
+        <td>validateRowData()</td>
+        <td>Validar cada fila antes de procesar</td>
+    </tr>
+    <tr>
+        <td>processInBatches()</td>
+        <td>Procesar registros en lotes transaccionales</td>
+    </tr>
+    <tr>
+        <td>generateAuditLog()</td>
+        <td>Crear registro detallado de la importación</td>
+    </tr>
+    <tr>
+        <td>createBackup()</td>
+        <td>Respaldar datos antes de importar</td>
+    </tr>
+</table>
+
+<h2>📈 7. MÉTRICAS DE ÉXITO</h2>
+
+<h3>Indicadores de Mejora</h3>
+<table>
+    <tr>
+        <th>Métrica</th>
+        <th>Actual</th>
+        <th>Objetivo</th>
+    </tr>
+    <tr>
+        <td>Errores de importación</td>
+        <td>~30% de filas</td>
+        <td>&lt;5% de filas</td>
+    </tr>
+    <tr>
+        <td>Tiempo de procesamiento</td>
+        <td>Manual + corrección</td>
+        <td>100% automático</td>
+    </tr>
+    <tr>
+        <td>Datos inconsistentes</td>
+        <td>Cédulas incrementales</td>
+        <td>0 inconsistencias</td>
+    </tr>
+    <tr>
+        <td>Rollback manual</td>
+        <td>Requerido en errores</td>
+        <td>Automático</td>
+    </tr>
+    <tr>
+        <td>Identificación de errores</td>
+        <td>Genérica</td>
+        <td>Fila y columna exacta</td>
+    </tr>
+</table>
+
+<h2>🚀 8. CRONOGRAMA DE IMPLEMENTACIÓN</h2>
+
+<h3>Día 1 - Preparación Template</h3>
+<div class="info">
+• Equipo del cliente crea Excel con nueva estructura<br>
+• Llenar datos de prueba (10-20 registros)<br>
+• Validar formato y estructura
+</div>
+
+<h3>Día 2 - Desarrollo</h3>
+<div class="warning">
+• Modificar ImportService con nuevas validaciones<br>
+• Implementar procesamiento por lotes<br>
+• Crear tests con datos de prueba<br>
+• Validar funcionalidad completa
+</div>
+
+<h3>Día 3 - Producción</h3>
+<div class="success">
+• Importar archivo completo de producción<br>
+• Verificar integridad de datos<br>
+• Generar reporte de importación final<br>
+• Capacitar equipo en nuevo proceso
+</div>
+
+<hr>
+
+<div class="critical">
+<strong>📞 CONTACTO PARA DUDAS:</strong><br>
+Este template debe ser implementado EXACTAMENTE como se especifica.<br>
+Cualquier duda o modificación debe ser consultada antes de proceder.<br>
+<strong>Objetivo:</strong> 100% de importación exitosa sin errores manuales.
+</div>
+
+<p><strong>Fecha de creación:</strong> Marzo 2026<br>
+<strong>Versión:</strong> 2.0<br>
+<strong>Estado:</strong> Listo para implementación</p>
+
+</body>
+</html>

@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lógica de Negocio - Sistema Cobranza Inmobiliaria</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; line-height: 1.4; }
+        h1 { color: #2c3e50; border-bottom: 2px solid #3498db; }
+        h2 { color: #34495e; margin-top: 30px; }
+        h3 { color: #7f8c8d; }
+        .section { margin-bottom: 25px; }
+        .flow { background: #ecf0f1; padding: 10px; border-left: 4px solid #3498db; }
+        .limitation { background: #ffeaa7; padding: 8px; border-left: 4px solid #fdcb6e; }
+        .status { background: #d5f4e6; padding: 8px; border-left: 4px solid #00cec9; }
+        table { width: 100%; border-collapse: collapse; margin: 10px 0; }
+        th, td { border: 1px solid #bdc3c7; padding: 8px; text-align: left; }
+        th { background: #ecf0f1; }
+        code { background: #f8f9fa; padding: 2px 4px; border-radius: 3px; }
+    </style>
+</head>
+<body>
+
+<h1>LÓGICA DE NEGOCIO ACTUAL - SISTEMA COBRANZA INMOBILIARIA</h1>
+
+<div class="section">
+    <h2>1. ESTRUCTURA DE DATOS Y MODELOS</h2>
+    
+    <h3>Entidades Principales</h3>
+    <table>
+        <tr><th>Entidad</th><th>Propósito</th><th>Campos Clave</th></tr>
+        <tr><td>Tenant</td><td>Multi-tenancy para inmobiliarias</td><td>name, bankInfo (JSON)</td></tr>
+        <tr><td>Client</td><td>Clientes compradores</td><td>cedula (único por tenant), pin, behaviorTag</td></tr>
+        <tr><td>Project</td><td>Proyectos inmobiliarios</td><td>name, location, description</td></tr>
+        <tr><td>Lot</td><td>Lotes de cada proyecto</td><td>manzana, lote, area, valor, status</td></tr>
+        <tr><td>Contract</td><td>Contratos de venta</td><td>clientId, lotId, totalCuotas, fechaFirma</td></tr>
+        <tr><td>Payment</td><td>Pagos de cada cuota</td><td>contractId, cuotaNumber, amount, status</td></tr>
+        <tr><td>ReminderLog</td><td>Historial de gestiones</td><td>clientId, type, status, result</td></tr>
+    </table>
+
+    <h3>Estados del Sistema</h3>
+    <div class="status">
+        <strong>LotStatus:</strong> DISPONIBLE, VENDIDO, RESERVADO<br>
+        <strong>ContractStatus:</strong> ACTIVO, TERMINADO, JURIDICO<br>
+        <strong>PaymentStatus:</strong> PENDIENTE, APROBADO, RECHAZADO<br>
+        <strong>BehaviorTag:</strong> DISPUESTO, INDECISO, EVASIVO<br>
+        <strong>ReminderType:</strong> WHATSAPP_REMINDER, WHATSAPP_DUE, WHATSAPP_COBRO1, WHATSAPP_COBRO2, WHATSAPP_PRE_CALL, AI_CALL
+    </div>
+</div>
+
+<div class="section">
+    <h2>2. FLUJOS DE AUTENTICACIÓN</h2>
+    
+    <h3>Login Administrativo</h3>
+    <div class="flow">
+        1. Admin ingresa email/password<br>
+        2. Sistema valida con bcrypt<br>
+        3. Genera JWT con tenantId + role (ADMIN/COBROS)<br>
+        4. Token válido por tiempo configurable<br>
+        5. Middleware verifica rol en cada endpoint protegido
+    </div>
+
+    <h3>Login Cliente</h3>
+    <div class="flow">
+        1. Cliente ingresa cédula/PIN (4 dígitos)<br>
+        2. Sistema busca cliente por cédula en tenant<br>
+        3. Valida PIN hasheado<br>
+        4. Genera JWT simple con clientId + tenantId<br>
+        5. Acceso limitado solo al portal del cliente
+    </div>
+
+    <div class="limitation">
+        <strong>Limitaciones:</strong> No hay renovación automática de tokens, no implementa 2FA, sin bloqueo por intentos fallidos
+    </div>
+</div>
+
+<div class="section">
+    <h2>3. GESTIÓN DE CLIENTES Y CONTRATOS</h2>
+    
+    <h3>Creación de Cliente</h3>
+    <div class="flow">
+        1. Validar cédula única por tenant<br>
+        2. Generar PIN automático de 4 dígitos<br>
+        3. Hashear PIN con bcrypt<br>
+        4. Asignar behaviorTag: DISPUESTO por defecto<br>
+        5. Crear registro en base de datos
+    </div>
+
+    <h3>Creación de Contrato</h3>
+    <div class="flow">
+        1. Validar cliente y lote existen<br>
+        2. Verificar lote esté DISPONIBLE<br>
+        3. Crear contrato en transacción<br>
+        4. Cambiar lote a VENDIDO<br>
+        5. Generar cuotas automáticamente (PENDIENTES)<br>
+        6. Calcular fechas de vencimiento
+    </div>
+
+    <h3>Estados de Cuenta</h3>
+    <table>
+        <tr><th>Campo</th><th>Cálculo</th></tr>
+        <tr><td>Total Pagado</td><td>Suma de payments APROBADOS</td></tr>
+        <tr><td>Total Pendiente</td><td>Valor contrato - Total Pagado</td></tr>
+        <tr><td>Días de Mora</td><td>Días desde vencimiento de primera cuota pendiente</td></tr>
+        <tr><td>Próximo Vencimiento</td><td>Fecha más próxima de cuota PENDIENTE</td></tr>
+    </table>
+</div>
+
+<div class="section">
+    <h2>4. SISTEMA DE PAGOS</h2>
+    
+    <h3>Reporte de Pago (Cliente)</h3>
+    <div class="flow">
+        1. Cliente selecciona contrato y número de cuota<br>
+        2. Sube comprobante de pago (imagen)<br>
+        3. Sistema valida que la cuota no esté ya APROBADA<br>
+        4. Crea/actualiza Payment con status PENDIENTE<br>
+        5. Guarda archivo en /uploads/comprobantes/<br>
+        6. Notifica al cliente estado pendiente de revisión
+    </div>
+
+    <h3>Aprobación/Rechazo (Admin)</h3>
+    <div class="flow">
+        1. Admin revisa comprobante subido<br>
+        2. Puede APROBAR o RECHAZAR con observaciones<br>
+        3. Si APRUEBA: genera recibo PDF automático<br>
+        4. Si RECHAZA: notifica motivo al cliente<br>
+        5. Estado final no se puede cambiar
+    </div>
+
+    <div class="limitation">
+        <strong>Limitaciones:</strong> No hay pasarelas de pago automáticas, aprobación 100% manual, no maneja pagos parciales
+    </div>
+</div>
+
+<div class="section">
+    <h2>5. MOTOR DE COBRANZA AUTOMÁTICA</h2>
+    
+    <h3>Programación Diaria</h3>
+    <div class="flow">
+        <strong>Cron Job:</strong> Todos los días 7:00 AM (America/Bogota)<br>
+        <strong>Proceso:</strong><br>
+        1. Obtiene todos los contratos ACTIVOS<br>
+        2. Por cada contrato calcula días para vencimiento/mora<br>
+        3. Determina acción según tabla de decisión<br>
+        4. Ejecuta gestión si no hay cooldown (25 días)<br>
+        5. Registra resultado en ReminderLog
+    </div>
+
+    <h3>Tabla de Decisión Automática</h3>
+    <table>
+        <tr><th>Días</th><th>Acción</th><th>Canal</th><th>Mensaje</th></tr>
+        <tr><td>-5</td><td>Recordatorio</td><td>WhatsApp</td><td>Amigable, próximo vencimiento</td></tr>
+        <tr><td>0</td><td>Vencimiento</td><td>WhatsApp</td><td>Cuota vence hoy</td></tr>
+        <tr><td>+3</td><td>Primera gestión</td><td>WhatsApp</td><td>Mora 3 días</td></tr>
+        <tr><td>+10</td><td>Segunda gestión</td><td>WhatsApp</td><td>Mora 10 días</td></tr>
+        <tr><td>+14</td><td>Pre-llamada</td><td>WhatsApp</td><td>Aviso de llamada IA</td></tr>
+        <tr><td>+15</td><td>Llamada IA</td><td>Dapta AI</td><td>Llamada automatizada</td></tr>
+    </table>
+
+    <h3>Sistema de Cooldown</h3>
+    <div class="status">
+        <strong>Regla:</strong> 25 días mínimo entre gestiones del mismo tipo para el mismo cliente<br>
+        <strong>Propósito:</strong> Evitar spam y cumplir regulaciones<br>
+        <strong>Implementación:</strong> Consulta última gestión en ReminderLog antes de ejecutar
+    </div>
+</div>
+
+<div class="section">
+    <h2>6. INTEGRACIÓN WHATSAPP</h2>
+    
+    <h3>Configuración</h3>
+    <div class="flow">
+        <strong>Proveedor:</strong> Wati.io<br>
+        <strong>Variables:</strong> WHATSAPP_API_URL, WHATSAPP_API_KEY<br>
+        <strong>Modo desarrollo:</strong> WHATSAPP_ENABLED=false (simula envío)<br>
+        <strong>Plantillas:</strong> 5 tipos predefinidos con variables dinámicas
+    </div>
+
+    <h3>Personalización de Mensajes</h3>
+    <table>
+        <tr><th>Variable</th><th>Contenido</th></tr>
+        <tr><td>{{cliente}}</td><td>Nombre completo del cliente</td></tr>
+        <tr><td>{{proyecto}}</td><td>Nombre del proyecto inmobiliario</td></tr>
+        <tr><td>{{lote}}</td><td>Manzana-Lote (ej: A-01)</td></tr>
+        <tr><td>{{monto}}</td><td>Valor de la cuota en formato COP</td></tr>
+        <tr><td>{{mora}}</td><td>Días de mora calculados</td></tr>
+    </table>
+</div>
+
+<div class="section">
+    <h2>7. LLAMADAS IA (DAPTA)</h2>
+    
+    <h3>Configuración</h3>
+    <div class="flow">
+        <strong>Proveedor:</strong> Dapta AI<br>
+        <strong>Trigger:</strong> 15+ días de mora<br>
+        <strong>Contexto:</strong> Datos del cliente, contrato y mora<br>
+        <strong>Callback:</strong> Webhook para recibir resultados
+    </div>
+
+    <h3>Estados de Resultado</h3>
+    <table>
+        <tr><th>Estado</th><th>Significado</th><th>Acción</th></tr>
+        <tr><td>CALL_ANSWERED</td><td>Cliente atendió llamada</td><td>Registrar conversación</td></tr>
+        <tr><td>CALL_NO_ANSWER</td><td>No contestó</td><td>Reintentar en 3 días</td></tr>
+        <tr><td>CALL_COMMITTED</td><td>Se comprometió a fecha</td><td>Crear seguimiento</td></tr>
+        <tr><td>CALL_ESCALATED</td><td>Caso complejo</td><td>Alertar gestión humana</td></tr>
+    </table>
+</div>
+
+<div class="section">
+    <h2>8. DASHBOARD Y REPORTES</h2>
+    
+    <h3>Métricas Calculadas en Tiempo Real</h3>
+    <table>
+        <tr><th>Categoría</th><th>Métricas</th></tr>
+        <tr><td>Cartera</td><td>Valor total, recaudado, pendiente, % recaudo</td></tr>
+        <tr><td>Mora</td><td>Contratos al día, mora 1-15, 16-30, 31-60, 60+ días</td></tr>
+        <tr><td>Operación</td><td>Comprobantes pendientes, clientes escalados</td></tr>
+        <tr><td>Gestión</td><td>WhatsApp enviados, llamadas IA del mes</td></tr>
+    </table>
+
+    <h3>Ranking de Morosos</h3>
+    <div class="flow">
+        <strong>Ordenamiento:</strong> Por días de mora o monto adeudado<br>
+        <strong>Filtros:</strong> Rango de mora, behaviorTag, proyecto<br>
+        <strong>Paginación:</strong> 20 registros por página<br>
+        <strong>Información:</strong> Último contacto, tipo gestión, resultado
+    </div>
+</div>
+
+<div class="section">
+    <h2>9. PORTAL DEL CLIENTE</h2>
+    
+    <h3>Dashboard Personal</h3>
+    <div class="flow">
+        1. Vista de todos los contratos del cliente<br>
+        2. Estado de cuenta en tiempo real<br>
+        3. Notificaciones automáticas (vencimientos, rechazos)<br>
+        4. Progreso visual de pagos completados
+    </div>
+
+    <h3>Gestión de Pagos</h3>
+    <div class="flow">
+        1. Selección de contrato y cuota a pagar<br>
+        2. Upload de comprobante (imagen)<br>
+        3. Seguimiento de estado (PENDIENTE/APROBADO/RECHAZADO)<br>
+        4. Descarga de recibos oficiales generados<br>
+        5. Historial completo de transacciones
+    </div>
+
+    <h3>Plan de Pagos</h3>
+    <table>
+        <tr><th>Información</th><th>Detalle</th></tr>
+        <tr><td>Cronograma</td><td>30 cuotas con fechas de vencimiento</td></tr>
+        <tr><td>Estados</td><td>PAGADA (verde), PENDIENTE (amarillo), VENCIDA (rojo)</td></tr>
+        <tr><td>Observaciones</td><td>Comentarios administrativos por cuota</td></tr>
+        <tr><td>Comprobantes</td><td>Enlaces a archivos subidos</td></tr>
+    </table>
+</div>
+
+<div class="section">
+    <h2>10. PANEL ADMINISTRATIVO</h2>
+    
+    <h3>Módulos Principales</h3>
+    <table>
+        <tr><th>Módulo</th><th>Funcionalidades</th></tr>
+        <tr><td>Dashboard</td><td>Métricas, gráficos, alertas, ranking morosos</td></tr>
+        <tr><td>Clientes</td><td>CRUD, búsqueda, gestión de comportamiento</td></tr>
+        <tr><td>Pagos</td><td>Aprobación/rechazo, generación recibos PDF</td></tr>
+        <tr><td>Cobranza</td><td>Historial gestiones, acciones manuales</td></tr>
+        <tr><td>Portfolio</td><td>Vista general de cartera y proyectos</td></tr>
+        <tr><td>Import</td><td>Carga masiva de datos desde Excel</td></tr>
+    </table>
+
+    <h3>Características Técnicas</h3>
+    <div class="status">
+        <strong>Framework:</strong> Next.js 14 con App Router<br>
+        <strong>UI:</strong> Tailwind CSS + Glassmorphism<br>
+        <strong>Estado:</strong> Zustand para gestión global<br>
+        <strong>Formularios:</strong> React Hook Form + Zod<br>
+        <strong>Gráficos:</strong> Recharts para visualizaciones
+    </div>
+</div>
+
+<div class="section">
+    <h2>11. IMPORTACIÓN DE DATOS</h2>
+    
+    <h3>Procesamiento Excel</h3>
+    <div class="flow">
+        1. Lectura de hoja específica "MATRIZ DE ALICANTE"<br>
+        2. Filtrado de registros con status "FIRMADO"<br>
+        3. Limpieza automática de datos (cédulas, teléfonos, fechas)<br>
+        4. Creación masiva: clientes, lotes, contratos<br>
+        5. Generación de cuotas iniciales (1-30) si tienen valores<br>
+        6. Reporte detallado de procesamiento
+    </div>
+
+    <h3>Validaciones Automáticas</h3>
+    <table>
+        <tr><th>Campo</th><th>Limpieza/Validación</th></tr>
+        <tr><td>Cédula</td><td>Convierte float a string, elimina decimales</td></tr>
+        <tr><td>Teléfono</td><td>Normaliza formatos, mantiene solo números</td></tr>
+        <tr><td>Fechas</td><td>Convierte serial Excel a Date</td></tr>
+        <tr><td>Montos</td><td>Strings con formato moneda a number</td></tr>
+        <tr><td>Duplicados</td><td>Detecta cédulas incrementales sospechosas</td></tr>
+    </table>
+    
+    <div class="limitation">
+        <strong>Limitaciones:</strong> Estructura Excel muy específica, no hay rollback en errores parciales, sin validación de integridad previa
+    </div>
+</div>
+
+<div class="section">
+    <h2>12. CONFIGURACIÓN Y VARIABLES</h2>
+    
+    <h3>Variables Críticas del Sistema</h3>
+    <table>
+        <tr><th>Variable</th><th>Propósito</th><th>Ejemplo</th></tr>
+        <tr><td>DATABASE_URL</td><td>Conexión PostgreSQL</td><td>postgresql://user:pass@host:5432/db</td></tr>
+        <tr><td>JWT_SECRET</td><td>Firma de tokens</td><td>super-secret-key</td></tr>
+        <tr><td>JWT_EXPIRES_IN</td><td>Duración de sesiones</td><td>7d</td></tr>
+        <tr><td>CRON_TIMEZONE</td><td>Zona horaria del cron</td><td>America/Bogota</td></tr>
+        <tr><td>WHATSAPP_ENABLED</td><td>Activar/desactivar WhatsApp</td><td>true/false</td></tr>
+        <tr><td>DAPTA_ENABLED</td><td>Activar/desactivar llamadas IA</td><td>true/false</td></tr>
+    </table>
+</div>
+
+<div class="section">
+    <h2>13. LIMITACIONES ACTUALES IDENTIFICADAS</h2>
+    
+    <h3>Técnicas</h3>
+    <div class="limitation">
+        • Sin tests automatizados (unitarios ni integración)<br>
+        • No hay cache implementado (Redis)<br>
+        • Queries N+1 en algunos endpoints<br>
+        • Sin rate limiting para APIs<br>
+        • Logs básicos, sin monitoreo avanzado
+    </div>
+
+    <h3>Funcionales</h3>
+    <div class="limitation">
+        • Pagos solo manuales (sin pasarelas)<br>
+        • Sin módulo de quejas/reclamos<br>
+        • No hay notificaciones push/email<br>
+        • Reportes limitados, sin exportación masiva<br>
+        • Sin análisis predictivo de mora
+    </div>
+
+    <h3>Operacionales</h3>
+    <div class="limitation">
+        • Backup no automatizado<br>
+        • Deployment manual, sin CI/CD<br>
+        • Sin sistema de permisos granulares<br>
+        • No hay auditoría de cambios<br>
+        • Configuración hardcoded en algunos casos
+    </div>
+</div>
+
+<div class="section">
+    <h2>14. FLUJOS CRÍTICOS DEL NEGOCIO</h2>
+    
+    <h3>Ciclo Completo de Cobranza</h3>
+    <div class="flow">
+        <strong>Día -5:</strong> WhatsApp recordatorio amigable<br>
+        <strong>Día 0:</strong> WhatsApp notificación vencimiento<br>
+        <strong>Día +3:</strong> WhatsApp primera gestión de mora<br>
+        <strong>Día +10:</strong> WhatsApp segunda gestión escalada<br>
+        <strong>Día +14:</strong> WhatsApp aviso de llamada IA<br>
+        <strong>Día +15:</strong> Llamada automatizada con IA<br>
+        <strong>Día +30:</strong> Escalamiento a gestión humana
+    </div>
+
+    <h3>Flujo de Aprobación de Pagos</h3>
+    <div class="flow">
+        1. Cliente reporta pago + sube comprobante<br>
+        2. Sistema marca como PENDIENTE<br>
+        3. Admin revisa comprobante manualmente<br>
+        4. Admin APRUEBA → genera recibo PDF automático<br>
+        5. Admin RECHAZA → notifica motivo al cliente<br>
+        6. Cliente ve estado actualizado en portal
+    </div>
+</div>
+
+<div class="section">
+    <h2>15. MÉTRICAS Y KPIs ACTUALES</h2>
+    
+    <h3>Cartera</h3>
+    <table>
+        <tr><th>Métrica</th><th>Cálculo</th></tr>
+        <tr><td>Valor Total Cartera</td><td>Suma de todos los contratos ACTIVOS</td></tr>
+        <tr><td>Total Recaudado</td><td>Suma de payments APROBADOS</td></tr>
+        <tr><td>% de Recaudo</td><td>(Recaudado / Cartera Total) * 100</td></tr>
+        <tr><td>Dinero en Mora</td><td>Suma de cuotas vencidas no pagadas</td></tr>
+    </table>
+
+    <h3>Gestión</h3>
+    <table>
+        <tr><th>Métrica</th><th>Cálculo</th></tr>
+        <tr><td>WhatsApp Enviados</td><td>Count de ReminderLog tipo WhatsApp del mes</td></tr>
+        <tr><td>Llamadas IA</td><td>Count de ReminderLog tipo AI_CALL del mes</td></tr>
+        <tr><td>Efectividad</td><td>% de gestiones con resultado positivo</td></tr>
+        <tr><td>Clientes Escalados</td><td>Contratos con 30+ días sin gestión exitosa</td></tr>
+    </table>
+</div>
+
+<hr>
+
+<p><strong>Fecha de generación:</strong> Marzo 2026<br>
+<strong>Versión del sistema:</strong> 1.0.0<br>
+<strong>Estado:</strong> En producción<br>
+<strong>Autor:</strong> Análisis automático del código fuente</p>
+
+</body>
+</html>

@@ -1,0 +1,197 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Tenant {
+  id        String   @id @default(cuid())
+  name      String
+  nit       String
+  phone     String
+  address   String
+  bankInfo  Json?
+  createdAt DateTime @default(now())
+
+  projects   Project[]
+  clients    Client[]
+  adminUsers AdminUser[]
+
+  @@map("tenants")
+}
+
+model Project {
+  id          String   @id @default(cuid())
+  tenantId    String
+  name        String
+  location    String
+  description String?
+  createdAt   DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  lots   Lot[]
+
+  @@map("projects")
+}
+
+model Lot {
+  id           String   @id @default(cuid())
+  projectId    String
+  manzana      String
+  nomenclatura String
+  areaTotalM2  Float
+  valorTotal   Decimal  @db.Decimal(12, 2)
+  valorM2      Decimal  @db.Decimal(12, 2)
+  status       LotStatus @default(DISPONIBLE)
+
+  project   Project    @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  contracts Contract[]
+
+  @@map("lots")
+}
+
+model Client {
+  id          String        @id @default(cuid())
+  tenantId    String
+  cedula      String
+  fullName    String
+  phone       String
+  pin         String
+  behaviorTag BehaviorTag   @default(DISPUESTO)
+  createdAt   DateTime      @default(now())
+
+  tenant       Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  contracts    Contract[]
+  reminderLogs ReminderLog[]
+
+  @@unique([tenantId, cedula])
+  @@index([cedula])
+  @@map("clients")
+}
+
+model Contract {
+  id                String         @id @default(cuid())
+  clientId          String
+  lotId             String         @unique
+  fechaContrato     DateTime
+  valorTotal        Decimal        @db.Decimal(12, 2)
+  valorCuota        Decimal        @db.Decimal(12, 2)
+  diaPago           Int            // 1-30
+  totalCuotas       Int
+  fechaInicioCuotas DateTime
+  status            ContractStatus @default(ACTIVO)
+  createdAt         DateTime       @default(now())
+
+  client       Client        @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  lot          Lot           @relation(fields: [lotId], references: [id], onDelete: Cascade)
+  payments     Payment[]
+  reminderLogs ReminderLog[]
+
+  @@index([status])
+  @@map("contracts")
+}
+
+model Payment {
+  id           String        @id @default(cuid())
+  contractId   String
+  cuotaNumber  Int
+  amount       Decimal       @db.Decimal(12, 2)
+  fechaPago    DateTime?
+  status       PaymentStatus @default(PENDIENTE)
+  comprobante  String?
+  banco        String?
+  observacion  String?
+  approvedBy   String?
+  approvedAt   DateTime?
+  createdAt    DateTime      @default(now())
+
+  contract Contract @relation(fields: [contractId], references: [id], onDelete: Cascade)
+
+  @@index([status])
+  @@map("payments")
+}
+
+model ReminderLog {
+  id            String              @id @default(cuid())
+  contractId    String
+  clientId      String
+  type          ReminderType
+  status        ReminderStatus
+  scheduledDate DateTime
+  sentAt        DateTime?
+  result        Json?
+  createdAt     DateTime            @default(now())
+
+  contract Contract @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  client   Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@index([scheduledDate])
+  @@map("reminder_logs")
+}
+
+model AdminUser {
+  id        String    @id @default(cuid())
+  tenantId  String
+  email     String
+  password  String
+  fullName  String
+  role      AdminRole @default(COBROS)
+  createdAt DateTime  @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, email])
+  @@map("admin_users")
+}
+
+enum LotStatus {
+  DISPONIBLE
+  VENDIDO
+  RESERVADO
+}
+
+enum BehaviorTag {
+  DISPUESTO
+  INDECISO
+  EVASIVO
+}
+
+enum ContractStatus {
+  ACTIVO
+  TERMINADO
+  JURIDICO
+}
+
+enum PaymentStatus {
+  PENDIENTE
+  APROBADO
+  RECHAZADO
+}
+
+enum ReminderType {
+  WHATSAPP_REMINDER
+  WHATSAPP_DUE
+  WHATSAPP_COBRO1
+  WHATSAPP_COBRO2
+  WHATSAPP_PRE_CALL
+  AI_CALL
+}
+
+enum ReminderStatus {
+  SENT
+  DELIVERED
+  READ
+  RESPONDED
+  CALL_ANSWERED
+  CALL_NO_ANSWER
+  CALL_COMMITTED
+  CALL_ESCALATED
+}
+
+enum AdminRole {
+  ADMIN
+  COBROS
+}
